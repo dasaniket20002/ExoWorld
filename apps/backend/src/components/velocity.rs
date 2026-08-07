@@ -1,4 +1,3 @@
-use crate::components::acceleration::Acceleration;
 use bevy_ecs::component::Component;
 
 #[derive(Component, Default)]
@@ -26,14 +25,18 @@ impl Velocity {
         self.1 = self.2.1;
     }
 
-    pub fn add_acceleration(&mut self, a: &Acceleration, dt: &f32) -> &Self {
-        self.0 += a.0 * dt;
-        self.1 += a.1 * dt;
+    #[inline]
+    pub fn nil(&self) -> bool {
+        self.0 <= f32::EPSILON && self.1 <= f32::EPSILON
+    }
 
-        // if !self.is_changed() {
-        //     self.revert_previous();
-        // }
+    #[inline]
+    pub fn reflect_x(&mut self) {
+        self.0 = -self.0;
+    }
 
-        self
+    #[inline]
+    pub fn reflect_y(&mut self) {
+        self.1 = -self.1;
     }
 }

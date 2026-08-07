@@ -7,7 +7,7 @@ use crate::{
     resources::{
         config::Config,
         engine_stats::EngineStats,
-        spatial_grid::grid::SpatialGrid,
+        spatial_grid::csr::SpatialGridCSR,
         time::{
             fixed_accumulator::FixedUpdateAccumulator, logging_accumulator::LoggingAccumulator,
             time::Time,
@@ -31,12 +31,8 @@ fn main() {
     world.init_resource::<EngineStats>();
 
     {
-        let cfg = world.resource::<Config>();
-        world.insert_resource::<SpatialGrid>(SpatialGrid::new(
-            cfg.world_size,
-            cfg.chunk_size,
-            cfg.cell_size,
-        ));
+        let config = world.resource::<Config>();
+        world.insert_resource(SpatialGridCSR::new(config.world_size, config.cell_size));
     }
 
     register_schedules(&mut world);

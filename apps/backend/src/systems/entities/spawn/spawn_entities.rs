@@ -1,8 +1,5 @@
 use crate::{
-    components::{
-        acceleration::Acceleration, facing::Facing, position::Position, radius::Radius,
-        velocity::Velocity,
-    },
+    components::{position::Position, radius::Radius, velocity::Velocity},
     resources::config::Config,
     systems::entities::spawn::poisson_disk::poisson_disk_sampling,
     utils::etc::random_f32,
@@ -27,13 +24,11 @@ pub fn spawn_entities(mut cmd: Commands, config: Res<Config>) {
     let spawn_count = samples.len();
 
     let bundles = samples.into_iter().map(move |sample| {
-        let vel = Velocity::default();
-        let acc = Acceleration::new(random_f32(-1.0, 1.0), random_f32(-1.0, 1.0));
+        let vel = Velocity::new(random_f32(-1.0, 1.0), random_f32(-1.0, 1.0));
         let rad = Radius((sample.radius * 100.0) as u8);
         let pos = Position::new(sample.position.0, sample.position.1);
-        let fac = Facing::default();
 
-        (rad, pos, vel, acc, fac)
+        (rad, pos, vel)
     });
 
     cmd.spawn_batch(bundles);
