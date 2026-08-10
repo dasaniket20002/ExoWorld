@@ -1,5 +1,3 @@
-use std::time::Instant;
-
 use crate::{components::position::Position, resources::spatial_grid::csr::SpatialGridCSR};
 use bevy_ecs::{
     entity::Entity,
@@ -7,18 +5,19 @@ use bevy_ecs::{
 };
 use bevy_tasks::ComputeTaskPool;
 use bevy_utils::Parallel;
+use std::time::Instant;
 
 #[derive(Default)]
 struct ThreadBucket {
     // (entity, x, y, cell_id) collected by this thread
-    entries: Vec<(Entity, f32, f32, u32)>,
-    histogram: Vec<u32>,
+    entries: Vec<(Entity, f32, f32, usize)>,
+    histogram: Vec<usize>,
 }
 
 #[derive(Default)]
 pub struct GridRebuildScratch {
     buckets: Parallel<ThreadBucket>,
-    thread_offsets: Vec<Vec<u32>>,
+    thread_offsets: Vec<Vec<usize>>,
 }
 
 pub fn rebuild_spatial_grid(
@@ -28,21 +27,24 @@ pub fn rebuild_spatial_grid(
 ) {
     let start = Instant::now();
 
-    let (cell_size, cells_per_row, cell_count) =
-        (grid.cell_size, grid.cells_per_row, grid.cell_count);
+    let (cell_size, cells_per_row, cell_count) = (
+        grid.params.cell_size,
+        grid.params.cells_per_row,
+        grid.params.cell_count,
+    );
 
     // ---------- PHASE 1: parallel per-thread counting ----------
     query.par_iter().for_each(|(entity, pos)| {
         let cx = ((pos.0 / cell_size) as usize).min(cells_per_row - 1);
         let cy = ((pos.1 / cell_size) as usize).min(cells_per_row - 1);
-        let cell_id = (cy * cells_per_row + cx) as u32;
+        let cell_id = (cy * cells_per_row + cx);
 
         let mut local = scratch.buckets.borrow_local_mut();
         if local.histogram.len() != cell_count {
             local.histogram.clear();
             local.histogram.resize(cell_count, 0);
         }
-        local.histogram[cell_id as usize] += 1;
+        local.histogram[cell_id] += 1;
         local.entries.push((entity, pos.0, pos.1, cell_id));
     });
 
@@ -57,13 +59,13 @@ pub fn rebuild_spatial_grid(
     let n_threads = bucket_refs.len().max(1);
 
     if thread_offsets.len() != n_threads {
-        *thread_offsets = vec![vec![0u32; cell_count]; n_threads];
+        *thread_offsets = vec![vec![0usize; cell_count]; n_threads];
     }
 
     // ---------- PHASE 2: single-pass prefix sum ----------
     grid.offsets.resize(cell_count + 1, 0);
 
-    let mut running = 0u32;
+    let mut running = 0usize;
     for cell in 0..cell_count {
         grid.offsets[cell] = running;
         for (b, offsets) in bucket_refs.iter().zip(thread_offsets.iter_mut()) {

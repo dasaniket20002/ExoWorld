@@ -15,16 +15,16 @@ impl Position {
         self.2.1 = self.1;
     }
 
-    #[inline]
-    pub fn is_changed(&self) -> bool {
-        (self.2.0 - self.0).abs() > f32::EPSILON || (self.2.1 - self.1).abs() > f32::EPSILON
-    }
+    // #[inline]
+    // pub fn is_changed(&self) -> bool {
+    //     (self.2.0 - self.0).abs() > f32::EPSILON || (self.2.1 - self.1).abs() > f32::EPSILON
+    // }
 
-    #[inline]
-    pub fn revert_previous(&mut self) {
-        self.0 = self.2.0;
-        self.1 = self.2.1;
-    }
+    // #[inline]
+    // pub fn revert_previous(&mut self) {
+    //     self.0 = self.2.0;
+    //     self.1 = self.2.1;
+    // }
 
     pub fn add_velocity(&mut self, v: &Velocity, dt: &f32) -> &Self {
         self.0 += v.0 * dt;

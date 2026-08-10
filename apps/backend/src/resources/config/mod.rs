@@ -9,7 +9,7 @@ pub struct Config {
     pub logging_interval: f32,
 
     pub max_fixed_updates_per_frame: u16,
-    pub max_entities: u32,
+    pub max_entities: usize,
 
     pub world_size: usize,
     pub cell_size: usize,

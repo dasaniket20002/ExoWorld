@@ -32,7 +32,7 @@ fn main() {
 
     {
         let config = world.resource::<Config>();
-        world.insert_resource(SpatialGridCSR::new(config.world_size, config.cell_size));
+        world.insert_resource(SpatialGridCSR::new(config.world_size, config.cell_size, config.max_entities));
     }
 
     register_schedules(&mut world);

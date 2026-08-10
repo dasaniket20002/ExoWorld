@@ -11,6 +11,7 @@ bevy_utils = { workspace = true }
 fastrand = "2.4.1"
 indicatif = "0.18.6"
 parking_lot = "0.12.5"
+wide = "1.5.0"
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]
