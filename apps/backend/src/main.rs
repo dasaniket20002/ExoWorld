@@ -1,19 +1,21 @@
-mod components;
-mod resources;
-mod systems;
-mod utils;
+mod global;
+mod movement;
+mod statistics;
+mod unit;
+mod utilities;
 
 use crate::{
-    resources::{
-        config::Config,
-        engine_stats::EngineStats,
-        spatial_grid::csr::SpatialGridCSR,
-        time::{
-            fixed_accumulator::FixedUpdateAccumulator, logging_accumulator::LoggingAccumulator,
-            time::Time,
+    global::{
+        resources::{
+            config::Config,
+            time::{
+                fixed_accumulator::FixedUpdateAccumulator, logging_accumulator::LoggingAccumulator,
+                time::Time,
+            },
         },
+        utilities::{runner::Runner, schedules::register_schedules},
     },
-    utils::apps::{runner::Runner, schedules::register_schedules},
+    statistics::resources::engine_stats::EngineStats,
 };
 use bevy_ecs::world::World;
 use bevy_tasks::{ComputeTaskPool, TaskPool};
@@ -31,8 +33,7 @@ fn main() {
     world.init_resource::<EngineStats>();
 
     {
-        let config = world.resource::<Config>();
-        world.insert_resource(SpatialGridCSR::new(config.world_size, config.cell_size));
+        let _config = world.resource::<Config>();
     }
 
     register_schedules(&mut world);
