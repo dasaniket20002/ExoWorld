@@ -1,5 +1,6 @@
 mod global;
 mod movement;
+mod spatial_partition;
 mod statistics;
 mod unit;
 
@@ -12,8 +13,9 @@ use crate::{
                 time::Time,
             },
         },
-        utilities::{runner::Runner, schedules::register_schedules},
+        utilities::{aabb::AABB, runner::Runner, schedules::register_schedules},
     },
+    spatial_partition::resource::quadtree_resource::QuadtreeResource,
     statistics::resources::engine_stats::EngineStats,
 };
 use bevy_ecs::world::World;
@@ -32,7 +34,11 @@ fn main() {
     world.init_resource::<EngineStats>();
 
     {
-        let _config = world.resource::<Config>();
+        let config = world.resource::<Config>();
+        let quadtree_resource =
+            QuadtreeResource::new(AABB::from_center_size((0.0, 0.0), config.world_size as f32));
+
+        world.insert_resource::<QuadtreeResource>(quadtree_resource);
     }
 
     register_schedules(&mut world);

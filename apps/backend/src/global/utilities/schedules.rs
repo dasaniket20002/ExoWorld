@@ -1,5 +1,8 @@
 use crate::{
     movement::systems::update_position::update_position,
+    spatial_partition::systems::{
+        populate_quadtree::populate_quadtree, update_quadtree::update_quadtree,
+    },
     statistics::systems::{
         accumulate_frame_stats::accumulate_frame_stats, calculate_stats::calculate_stats,
         log_stats_system::log_stats_system,
@@ -27,13 +30,13 @@ pub fn register_schedules(world: &mut World) {
     world.init_resource::<Schedules>();
 
     let mut startup_schedule = Schedule::new(Startup);
-    startup_schedule.add_systems((spawn_entities,).chain());
+    startup_schedule.add_systems((spawn_entities, populate_quadtree).chain());
 
     let mut update_schedule = Schedule::new(Update);
     update_schedule.add_systems((accumulate_frame_stats,));
 
     let mut fixed_schedule = Schedule::new(FixedUpdate);
-    fixed_schedule.add_systems((update_position,).chain());
+    fixed_schedule.add_systems((update_position, update_quadtree).chain());
 
     let mut log_schedule = Schedule::new(Logging);
     log_schedule.add_systems((calculate_stats, log_stats_system).chain());
