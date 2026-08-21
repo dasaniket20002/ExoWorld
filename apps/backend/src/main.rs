@@ -2,7 +2,6 @@ mod global;
 mod movement;
 mod statistics;
 mod unit;
-mod utilities;
 
 use crate::{
     global::{

@@ -1,8 +1,10 @@
 use crate::{
-    global::resources::config::Config,
+    global::{resources::config::Config, utilities::random_f32},
     movement::components::{position::Position, velocity::Velocity},
-    unit::{components::radius::Radius, systems::poisson_disk::poisson_disk_sampling},
-    utilities::random_f32,
+    unit::{
+        components::{radius::Radius, unit::Unit},
+        systems::poisson_disk::poisson_disk_sampling,
+    },
 };
 use bevy_ecs::system::{Commands, Res};
 use indicatif::ProgressBar;
@@ -24,11 +26,15 @@ pub fn spawn_entities(mut cmd: Commands, config: Res<Config>) {
     let spawn_count = samples.len();
 
     let bundles = samples.into_iter().map(move |sample| {
-        let vel = Velocity::new(random_f32(-1.0, 1.0), random_f32(-1.0, 1.0));
-        let rad = Radius((sample.radius * 100.0) as u8);
-        let pos = Position::new(sample.position.0, sample.position.1);
+        let velocity = Velocity::new(random_f32(-1.0, 1.0), random_f32(-1.0, 1.0));
+        let radius = Radius(sample.radius);
+        let position = Position::new(sample.position.0, sample.position.1);
 
-        (rad, pos, vel)
+        Unit {
+            position,
+            velocity,
+            radius,
+        }
     });
 
     cmd.spawn_batch(bundles);

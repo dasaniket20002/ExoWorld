@@ -33,7 +33,7 @@ impl Default for Config {
             tick_stats_window_samples: 60,
 
             max_fixed_updates_per_frame: 5,
-            max_entities: 1_000_000,
+            max_entities: 10_000_000,
 
             world_size: 100_000,
             radius_range: (100, 150),

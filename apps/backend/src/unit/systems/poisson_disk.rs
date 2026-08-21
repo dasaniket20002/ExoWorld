@@ -2,7 +2,7 @@ use bevy_tasks::ComputeTaskPool;
 use indicatif::ProgressBar;
 use std::collections::{HashMap, VecDeque};
 
-use crate::utilities::random_f32;
+use crate::global::utilities::random_f32;
 
 #[derive(Clone, Copy)]
 pub struct PoissonDiskSample {
