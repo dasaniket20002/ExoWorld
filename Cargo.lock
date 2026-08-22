@@ -86,9 +86,11 @@ dependencies = [
  "bevy_math",
  "bevy_tasks",
  "bevy_utils",
+ "double-linked-list",
  "fastrand",
  "indicatif",
  "parking_lot",
+ "quadtree",
 ]
 
 [[package]]
@@ -402,6 +404,11 @@ name = "disqualified"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c9c272297e804878a2a4b707cfcfc6d2328b5bb936944613b4fdf2b9269afdfd"
+
+[[package]]
+name = "double-linked-list"
+version = "0.1.0"
+source = "git+https://github.com/dasaniket20002/double-linked-list.git?branch=main#e35dcefdaa6c0ea11483479d786eee8f32a4b4c3"
 
 [[package]]
 name = "downcast-rs"
@@ -747,6 +754,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "quadtree"
+version = "0.1.0"
+source = "git+https://github.com/dasaniket20002/quadtree.git?branch=main#bbb56b5ca6dc248e412526906be332d27efdab54"
+dependencies = [
+ "double-linked-list",
 ]
 
 [[package]]

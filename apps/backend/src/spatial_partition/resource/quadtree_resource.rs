@@ -1,8 +1,5 @@
-use crate::{
-    global::utilities::aabb::AABB,
-    spatial_partition::utilities::quadtree::{Quadtree, QuadtreeElementLocation},
-};
 use bevy_ecs::{entity::Entity, resource::Resource};
+use quadtree::{AABB, Quadtree, QuadtreeElementLocation};
 
 #[derive(Resource)]
 pub struct QuadtreeResource {

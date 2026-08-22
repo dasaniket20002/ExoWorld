@@ -1,5 +1,4 @@
 use crate::{
-    global::utilities::aabb::AABB,
     movement::components::position::Position,
     spatial_partition::{
         components::quadtree_handle::QuadtreeHandle, resource::quadtree_resource::QuadtreeResource,
@@ -10,6 +9,7 @@ use bevy_ecs::{
     entity::Entity,
     system::{Commands, Query, ResMut},
 };
+use quadtree::AABB;
 
 pub fn populate_quadtree(
     mut commands: Commands,

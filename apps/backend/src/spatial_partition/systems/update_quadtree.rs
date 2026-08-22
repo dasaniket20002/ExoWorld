@@ -1,13 +1,12 @@
-use bevy_ecs::system::{Query, ResMut};
-
 use crate::{
-    global::utilities::aabb::AABB,
     movement::components::position::Position,
     spatial_partition::{
         components::quadtree_handle::QuadtreeHandle, resource::quadtree_resource::QuadtreeResource,
     },
     unit::components::radius::Radius,
 };
+use bevy_ecs::system::{Query, ResMut};
+use quadtree::AABB;
 
 pub fn update_quadtree(
     mut quadtree: ResMut<QuadtreeResource>,

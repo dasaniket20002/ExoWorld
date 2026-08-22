@@ -13,13 +13,14 @@ use crate::{
                 time::Time,
             },
         },
-        utilities::{aabb::AABB, runner::Runner, schedules::register_schedules},
+        utilities::{runner::Runner, schedules::register_schedules},
     },
     spatial_partition::resource::quadtree_resource::QuadtreeResource,
     statistics::resources::engine_stats::EngineStats,
 };
 use bevy_ecs::world::World;
 use bevy_tasks::{ComputeTaskPool, TaskPool};
+use quadtree::AABB;
 
 fn main() {
     ComputeTaskPool::get_or_init(TaskPool::default);
