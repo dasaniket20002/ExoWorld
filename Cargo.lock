@@ -408,7 +408,10 @@ checksum = "c9c272297e804878a2a4b707cfcfc6d2328b5bb936944613b4fdf2b9269afdfd"
 [[package]]
 name = "double-linked-list"
 version = "0.1.0"
-source = "git+https://github.com/dasaniket20002/double-linked-list.git?branch=main#e35dcefdaa6c0ea11483479d786eee8f32a4b4c3"
+source = "git+https://github.com/dasaniket20002/double-linked-list.git#e241ec5aebc9777ae0aac3b2a5df8cb1a3934594"
+dependencies = [
+ "parking_lot",
+]
 
 [[package]]
 name = "downcast-rs"
@@ -759,9 +762,10 @@ dependencies = [
 [[package]]
 name = "quadtree"
 version = "0.1.0"
-source = "git+https://github.com/dasaniket20002/quadtree.git?branch=main#bbb56b5ca6dc248e412526906be332d27efdab54"
+source = "git+https://github.com/dasaniket20002/quadtree.git#58d809a45777f77992a63f5c3217b523d0871c00"
 dependencies = [
  "double-linked-list",
+ "parking_lot",
 ]
 
 [[package]]

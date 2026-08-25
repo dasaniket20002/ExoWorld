@@ -13,15 +13,15 @@ impl QuadtreeResource {
         }
     }
 
-    pub fn insert(&mut self, entity: Entity, bounds: AABB) -> QuadtreeElementLocation<Entity> {
+    pub fn insert(&self, entity: Entity, bounds: AABB) -> QuadtreeElementLocation<Entity> {
         self.quadtree.insert(entity, bounds)
     }
 
-    pub fn remove(&mut self, location: QuadtreeElementLocation<Entity>) {
+    pub fn remove(&self, location: QuadtreeElementLocation<Entity>) {
         self.quadtree.remove(location);
     }
 
-    pub fn relocate(&mut self, location: &mut QuadtreeElementLocation<Entity>, bounds: AABB) {
+    pub fn relocate(&self, location: &mut QuadtreeElementLocation<Entity>, bounds: AABB) {
         self.quadtree.relocate(location, bounds);
     }
 
@@ -29,6 +29,6 @@ impl QuadtreeResource {
         self.quadtree
             .search(bounds)
             .into_iter()
-            .map(|node| node.read().unwrap().value().0)
+            .map(|node| node.read().value().0)
     }
 }
