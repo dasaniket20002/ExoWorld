@@ -1,5 +1,5 @@
 use crate::{
-    movement::systems::update_position::update_position,
+    physics::systems::update_position::update_position,
     spatial_partition::systems::{
         populate_quadtree::populate_quadtree, update_quadtree::update_quadtree,
     },

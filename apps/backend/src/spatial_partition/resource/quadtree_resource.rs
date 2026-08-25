@@ -1,5 +1,6 @@
 use bevy_ecs::{entity::Entity, resource::Resource};
-use quadtree::{AABB, Quadtree, QuadtreeElementLocation};
+use double_linked_list::DoubleLinkedListNodeRef;
+use quadtree::{AABB, Element, Quadtree, QuadtreeElementLocation};
 
 #[derive(Resource)]
 pub struct QuadtreeResource {
@@ -17,8 +18,11 @@ impl QuadtreeResource {
         self.quadtree.insert(entity, bounds)
     }
 
-    pub fn remove(&self, location: QuadtreeElementLocation<Entity>) {
-        self.quadtree.remove(location);
+    pub fn remove(
+        &self,
+        location: QuadtreeElementLocation<Entity>,
+    ) -> DoubleLinkedListNodeRef<Element<Entity>> {
+        self.quadtree.remove(location)
     }
 
     pub fn relocate(&self, location: &mut QuadtreeElementLocation<Entity>, bounds: AABB) {

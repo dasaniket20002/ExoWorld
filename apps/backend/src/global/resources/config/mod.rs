@@ -15,7 +15,7 @@ pub struct Config {
     pub tick_stats_window_samples: usize,
 
     pub world_size: usize,
-    pub radius_range: (u8, u8),
+    pub radius_range: (f32, f32),
 }
 
 impl Default for Config {
@@ -36,7 +36,7 @@ impl Default for Config {
             max_entities: 1_000_000,
 
             world_size: 100_000,
-            radius_range: (100, 150),
+            radius_range: (1.00, 1.50),
         }
     }
 }

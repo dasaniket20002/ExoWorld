@@ -1,5 +1,5 @@
 use crate::{
-    movement::components::position::Position,
+    physics::components::position::Position,
     spatial_partition::{
         components::quadtree_handle::QuadtreeHandle, resource::quadtree_resource::QuadtreeResource,
     },
@@ -25,7 +25,8 @@ pub fn populate_quadtree(
     // });
 
     for (entity, position, radius) in query {
-        let bounds = AABB::from_center_half_size((position.0, position.1), radius.0);
+        let bounds =
+            AABB::from_center_half_size((position.value().x, position.value().y), *radius.value());
         let location = quadtree.insert(entity, bounds);
         commands.entity(entity).insert(QuadtreeHandle(location));
     }

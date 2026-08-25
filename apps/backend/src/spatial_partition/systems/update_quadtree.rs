@@ -1,5 +1,5 @@
 use crate::{
-    movement::components::position::Position,
+    physics::components::position::Position,
     spatial_partition::{
         components::quadtree_handle::QuadtreeHandle, resource::quadtree_resource::QuadtreeResource,
     },
@@ -27,7 +27,8 @@ pub fn update_quadtree(
         if !position.is_changed() {
             return;
         }
-        let bounds = AABB::from_center_half_size((position.0, position.1), radius.0);
+        let bounds =
+            AABB::from_center_half_size((position.value().x, position.value().y), *radius.value());
         quadtree.relocate(&mut handle.0, bounds);
     }
 }

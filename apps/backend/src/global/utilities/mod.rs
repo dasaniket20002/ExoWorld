@@ -5,8 +5,11 @@ pub fn random_f32(min: f32, max: f32) -> f32 {
     min + fastrand::f32() * (max - min)
 }
 
-pub fn random_f64(min: f64, max: f64) -> f64 {
-    min + fastrand::f64() * (max - min)
+pub fn map_range(from: (f32, f32), to: (f32, f32), value: f32) -> f32 {
+    let (from_start, from_end) = from;
+    let (to_start, to_end) = to;
+
+    to_start + (value - from_start) * (to_end - to_start) / (from_end - from_start)
 }
 
 pub fn fast_inv_sqrt(x: f32) -> f32 {

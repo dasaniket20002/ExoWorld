@@ -1,5 +1,5 @@
 mod global;
-mod movement;
+mod physics;
 mod spatial_partition;
 mod statistics;
 mod unit;
