@@ -1,6 +1,8 @@
 use bevy_ecs::component::Component;
 use bevy_math::Vec2;
 
+use crate::global::utilities::fast_inv_sqrt;
+
 #[derive(Component, Default)]
 pub struct Velocity {
     value: Vec2,
@@ -9,7 +11,6 @@ pub struct Velocity {
 
 impl Velocity {
     pub const MAX_MAGNITUDE: f32 = 50.0;
-    pub const MAX_MAGNITUDE_SQ: f32 = Velocity::MAX_MAGNITUDE * Velocity::MAX_MAGNITUDE;
 
     pub fn new(x: f32, y: f32) -> Self {
         Self {
@@ -59,11 +60,25 @@ impl Velocity {
 
     #[inline]
     pub fn nil(&self) -> bool {
-        self.value.x <= f32::EPSILON && self.value.y <= f32::EPSILON
+        let len_sq = self.value.length_squared();
+        len_sq * len_sq <= f32::EPSILON
     }
 
+    #[inline]
     pub fn add_acceleration(&mut self, a: &Vec2, dt: &f32) -> &Self {
         self.value += a * dt;
         self
+    }
+
+    #[inline]
+    pub fn clamp_length(&mut self, min: f32, max: f32) {
+        let length_sq = self.value.length_squared();
+        if length_sq < min * min {
+            let v = min * (self.value * fast_inv_sqrt(length_sq));
+            self.set(v);
+        } else if length_sq > max * max {
+            let v = max * (self.value * fast_inv_sqrt(length_sq));
+            self.set(v);
+        }
     }
 }

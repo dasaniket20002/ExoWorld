@@ -1,6 +1,8 @@
 use bevy_ecs::component::Component;
 use bevy_math::Vec2;
 
+use crate::global::utilities::fast_inv_sqrt;
+
 #[derive(Component)]
 pub struct Force {
     value: Vec2,
@@ -13,6 +15,8 @@ impl Default for Force {
 }
 
 impl Force {
+    pub const MAX_MAGNITUDE: f32 = 20.0;
+
     pub fn new(x: f32, y: f32) -> Self {
         Self {
             value: Vec2 { x, y },
@@ -42,12 +46,25 @@ impl Force {
 
     #[inline]
     pub fn nil(&self) -> bool {
-        self.value.x <= f32::EPSILON && self.value.y <= f32::EPSILON
+        let len_sq = self.value.length_squared();
+        len_sq * len_sq <= f32::EPSILON
     }
 
     #[inline]
     pub fn reset(&mut self) {
         self.value.x = 0.0;
         self.value.y = 0.0;
+    }
+
+    #[inline]
+    pub fn clamp_length(&mut self, min: f32, max: f32) {
+        let length_sq = self.value.length_squared();
+        if length_sq < min * min {
+            let v = min * (self.value * fast_inv_sqrt(length_sq));
+            self.set(v);
+        } else if length_sq > max * max {
+            let v = max * (self.value * fast_inv_sqrt(length_sq));
+            self.set(v);
+        }
     }
 }
