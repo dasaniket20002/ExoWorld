@@ -76,8 +76,5 @@ pub fn update_position(
             force.reset();
         });
 
-    println!(
-        "update elapsed: {:.2} ms",
-        start.elapsed().as_secs_f32() * 1000.0
-    );
+    println!("update elapsed: {:?}", start.elapsed());
 }

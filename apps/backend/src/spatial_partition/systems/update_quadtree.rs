@@ -20,8 +20,5 @@ pub fn update_quadtree(
         quadtree.relocate(&mut handle.location, bounds);
     });
 
-    println!(
-        "relocate elapsed: {:.2} ms",
-        start.elapsed().as_secs_f32() * 1000.0
-    );
+    println!("quadtree elapsed: {:?}", start.elapsed());
 }

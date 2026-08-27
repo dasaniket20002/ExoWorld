@@ -67,4 +67,9 @@ impl Force {
             self.set(v);
         }
     }
+
+    #[inline]
+    pub fn add(&mut self, delta: Vec2) {
+        self.value += delta;
+    }
 }

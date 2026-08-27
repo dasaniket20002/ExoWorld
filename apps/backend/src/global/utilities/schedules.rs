@@ -1,4 +1,7 @@
 use crate::{
+    collision::systems::{
+        detect_collisions::detect_collisions, resolve_collisions::resolve_collisions,
+    },
     physics::systems::update_position::update_position,
     spatial_partition::systems::{
         populate_quadtree::populate_quadtree, update_quadtree::update_quadtree,
@@ -36,7 +39,15 @@ pub fn register_schedules(world: &mut World) {
     update_schedule.add_systems((accumulate_frame_stats,));
 
     let mut fixed_schedule = Schedule::new(FixedUpdate);
-    fixed_schedule.add_systems((update_position, update_quadtree).chain());
+    fixed_schedule.add_systems(
+        (
+            update_position,
+            update_quadtree,
+            detect_collisions,
+            resolve_collisions,
+        )
+            .chain(),
+    );
 
     let mut log_schedule = Schedule::new(Logging);
     log_schedule.add_systems((calculate_stats, log_stats_system).chain());
