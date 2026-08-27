@@ -3,22 +3,12 @@ use std::time::Instant;
 use crate::{
     global::resources::{config::Config, time::time::Time},
     physics::components::{force::Force, mass::Mass, position::Position, velocity::Velocity},
-    spatial_partition::components::quadtree_handle::QuadtreeHandle,
-    unit::components::radius::Radius,
 };
 use bevy_ecs::system::{Query, Res};
 use bevy_math::Vec2;
-use quadtree::AABB;
 
 pub fn update_position(
-    mut query: Query<(
-        &mut Position,
-        &mut Velocity,
-        &Radius,
-        &mut Force,
-        &Mass,
-        &mut QuadtreeHandle,
-    )>,
+    mut query: Query<(&mut Position, &mut Velocity, &mut Force, &Mass)>,
     time: Res<Time>,
     config: Res<Config>,
 ) {
@@ -28,7 +18,7 @@ pub fn update_position(
 
     query
         .par_iter_mut()
-        .for_each(|(mut pos, mut vel, rad, mut force, mass, mut qt_handle)| {
+        .for_each(|(mut pos, mut vel, mut force, mass)| {
             force.clamp_length(0.0, Force::MAX_MAGNITUDE);
             let acceleration = force.value() / mass.value();
 
@@ -66,11 +56,6 @@ pub fn update_position(
                 pos.set_y(half_world_size);
                 let reflected = vel.value().reflect(Vec2::Y);
                 vel.set(reflected);
-            }
-
-            if pos.is_changed() {
-                qt_handle.bounds =
-                    AABB::from_center_half_size((pos.value().x, pos.value().y), *rad.value());
             }
 
             force.reset();

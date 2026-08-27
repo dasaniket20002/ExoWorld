@@ -1,3 +1,4 @@
+mod collisions;
 mod global;
 mod physics;
 mod spatial_partition;
@@ -5,6 +6,7 @@ mod statistics;
 mod unit;
 
 use crate::{
+    collisions::resources::collisions::Collisions,
     global::{
         resources::{
             config::Config,
@@ -15,12 +17,10 @@ use crate::{
         },
         utilities::{runner::Runner, schedules::register_schedules},
     },
-    spatial_partition::resource::quadtree_resource::QuadtreeResource,
     statistics::resources::engine_stats::EngineStats,
 };
 use bevy_ecs::world::World;
 use bevy_tasks::{ComputeTaskPool, TaskPool};
-use quadtree::AABB;
 
 fn main() {
     ComputeTaskPool::get_or_init(TaskPool::default);
@@ -33,13 +33,10 @@ fn main() {
     world.init_resource::<FixedUpdateAccumulator>();
     world.init_resource::<LoggingAccumulator>();
     world.init_resource::<EngineStats>();
+    world.init_resource::<Collisions>();
 
     {
-        let config = world.resource::<Config>();
-        let quadtree_resource =
-            QuadtreeResource::new(AABB::from_center_size((0.0, 0.0), config.world_size as f32));
-
-        world.insert_resource::<QuadtreeResource>(quadtree_resource);
+        let _config = world.resource::<Config>();
     }
 
     register_schedules(&mut world);
