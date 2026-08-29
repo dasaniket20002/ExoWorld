@@ -76,5 +76,5 @@ pub fn update_position(
             force.reset();
         });
 
-    println!("update elapsed: {:?}", start.elapsed());
+    println!("4. update elapsed: {:?}", start.elapsed());
 }

@@ -1,103 +1,116 @@
-use crate::collision::utilities::collision_pair::{CollisionData, CollisionKey};
+// collision/resources/collisions.rs
+use crate::collision::utilities::collision_pair::CollisionData;
 use bevy_ecs::{entity::Entity, resource::Resource};
-use std::collections::HashMap;
-
-/// Neighbors are stored with the normal already oriented
-/// away from the entity the list belongs to.
-type Neighbors = Vec<(Entity, CollisionData)>;
 
 #[derive(Resource, Default)]
 pub struct Collisions {
-    pairs: HashMap<CollisionKey, CollisionData>,
-    adjacency: HashMap<Entity, Neighbors>,
+    entities: Vec<Entity>,
+    sparse: Vec<u32>,
+    neighbor_start: Vec<u32>,
+    neighbor_data: Vec<(u32, CollisionData)>,
 }
 
 impl Collisions {
-    /// Rebuilds both the pair map and the adjacency lists from a fresh
-    /// batch of detected collisions (e.g. the merged result of a
-    /// parallel broad/narrow phase pass).
-    pub fn replace<I>(&mut self, collisions: I)
+    pub fn rebuild<I>(&mut self, all_entities: &[Entity], pairs: I)
     where
-        I: IntoIterator<Item = (CollisionKey, CollisionData)>,
+        I: IntoIterator<Item = (Entity, Entity, CollisionData)>,
     {
-        self.pairs.clear();
-        self.adjacency.clear();
-
-        for (key, data) in collisions {
-            self.adjacency
-                .entry(key.a())
-                .or_default()
-                .push((key.b(), data));
-
-            self.adjacency
-                .entry(key.b())
-                .or_default()
-                .push((key.a(), data.flipped()));
-
-            self.pairs.insert(key, data);
+        for &e in &self.entities {
+            let idx = e.index_u32() as usize;
+            if idx < self.sparse.len() {
+                self.sparse[idx] = u32::MAX;
+            }
         }
+
+        let max_index = all_entities.iter().map(|e| e.index_u32()).max().unwrap_or(0) as usize;
+        if self.sparse.len() <= max_index {
+            self.sparse.resize(max_index + 1, u32::MAX);
+        }
+
+        self.entities.clear();
+        self.entities.extend_from_slice(all_entities);
+
+        for (i, &e) in self.entities.iter().enumerate() {
+            self.sparse[e.index_u32() as usize] = i as u32;
+        }
+
+        let n = self.entities.len();
+
+        let dense_pairs: Vec<(u32, u32, CollisionData)> = pairs
+            .into_iter()
+            .filter_map(|(a, b, data)| {
+                let ia = *self.sparse.get(a.index_u32() as usize)?;
+                let ib = *self.sparse.get(b.index_u32() as usize)?;
+                (ia != u32::MAX && ib != u32::MAX).then_some((ia, ib, data))
+            })
+            .collect();
+
+        let mut degree = vec![0u32; n + 1];
+        for &(i, j, _) in &dense_pairs {
+            degree[i as usize + 1] += 1;
+            degree[j as usize + 1] += 1;
+        }
+        for k in 0..n {
+            degree[k + 1] += degree[k];
+        }
+
+        let mut cursor = degree.clone();
+        let mut neighbor_data = vec![(0u32, CollisionData::default()); degree[n] as usize];
+
+        for (i, j, data) in dense_pairs {
+            let ci = cursor[i as usize] as usize;
+            neighbor_data[ci] = (j, data);
+            cursor[i as usize] += 1;
+
+            let cj = cursor[j as usize] as usize;
+            neighbor_data[cj] = (i, data.flipped());
+            cursor[j as usize] += 1;
+        }
+
+        self.neighbor_start = degree;
+        self.neighbor_data = neighbor_data;
     }
 
     #[inline]
-    pub fn clear(&mut self) {
-        self.pairs.clear();
-        self.adjacency.clear();
+    fn dense_of(&self, entity: Entity) -> Option<u32> {
+        match self.sparse.get(entity.index_u32() as usize).copied() {
+            Some(d) if d != u32::MAX => Some(d),
+            _ => None,
+        }
     }
 
-    /// O(1) expected: are `a` and `b` colliding?
     #[inline]
     pub fn get(&self, a: Entity, b: Entity) -> Option<&CollisionData> {
-        if a == b {
-            return None;
-        }
+        let da = self.dense_of(a)?;
+        let db = self.dense_of(b)?;
 
-        self.pairs.get(&CollisionKey::new(a, b))
+        let start = self.neighbor_start[da as usize] as usize;
+        let end = self.neighbor_start[da as usize + 1] as usize;
+
+        self.neighbor_data[start..end]
+            .iter()
+            .find(|(idx, _)| *idx == db)
+            .map(|(_, data)| data)
     }
 
     #[inline]
     pub fn contains(&self, a: Entity, b: Entity) -> bool {
-        if a == b {
-            return false;
-        }
-
-        self.pairs.contains_key(&CollisionKey::new(a, b))
+        self.get(a, b).is_some()
     }
 
-    /// O(1) + O(degree): everything `entity` is currently colliding with.
-    ///
-    /// Normals point away from `entity` towards the other body.
     #[inline]
     pub fn neighbors(&self, entity: Entity) -> impl Iterator<Item = (Entity, &CollisionData)> {
-        self.adjacency
-            .get(&entity)
-            .into_iter()
-            .flat_map(|list| list.iter().map(|(other, data)| (*other, data)))
-    }
+        let range = self
+            .dense_of(entity)
+            .map(|d| {
+                let start = self.neighbor_start[d as usize] as usize;
+                let end = self.neighbor_start[d as usize + 1] as usize;
+                start..end
+            })
+            .unwrap_or(0..0);
 
-    #[inline]
-    pub fn is_colliding(&self, entity: Entity) -> bool {
-        self.adjacency
-            .get(&entity)
-            .is_some_and(|list| !list.is_empty())
-    }
-
-    #[inline]
-    pub fn collision_count(&self, entity: Entity) -> usize {
-        self.adjacency.get(&entity).map_or(0, |list| list.len())
-    }
-
-    #[inline]
-    pub fn iter(&self) -> impl Iterator<Item = (&CollisionKey, &CollisionData)> {
-        self.pairs.iter()
-    }
-
-    #[inline]
-    pub fn len(&self) -> usize {
-        self.pairs.len()
-    }
-
-    #[inline]
-    pub fn is_empty(&self) -> bool {
-        self.pairs.is_empty()
+        self.neighbor_data[range]
+            .iter()
+            .map(|(idx, data)| (self.entities[*idx as usize], data))
     }
 }

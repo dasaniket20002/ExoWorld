@@ -16,6 +16,9 @@ pub struct Config {
 
     pub world_size: usize,
     pub radius_range: (f32, f32),
+
+    pub collision_restitution: f32, // 0.0 = inelastic, 1.0 = perfectly elastic
+    pub collision_bias: f32,        // strength of overlap-correction spring, e.g. 20.0
 }
 
 impl Default for Config {
@@ -37,6 +40,9 @@ impl Default for Config {
 
             world_size: 100_000,
             radius_range: (1.00, 1.50),
+
+            collision_restitution: 1.0,
+            collision_bias: 10.0,
         }
     }
 }
