@@ -1,6 +1,8 @@
+use std::time::Duration;
+
 use bevy_ecs::resource::Resource;
 
 #[derive(Resource, Default)]
 pub struct LoggingAccumulator {
-    pub remainder: f32,
+    pub remainder: Duration,
 }

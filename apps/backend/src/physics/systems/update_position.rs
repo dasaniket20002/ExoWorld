@@ -23,7 +23,7 @@ pub fn update_position(
             let acceleration = force.value() / mass.value();
 
             vel.note_previous();
-            vel.add_acceleration(&acceleration, &time.delta());
+            vel.add_acceleration(&acceleration, &&time.delta_f32());
 
             vel.clamp_length(0.0, Velocity::MAX_MAGNITUDE);
 
@@ -32,7 +32,7 @@ pub fn update_position(
             }
 
             pos.note_previous();
-            pos.add_velocity(vel.value(), &time.delta());
+            pos.add_velocity(vel.value(), &time.delta_f32());
 
             if pos.value().x < -half_world_size {
                 pos.set_x(-half_world_size);

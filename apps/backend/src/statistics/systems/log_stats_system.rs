@@ -5,11 +5,13 @@ pub fn log_stats_system(stats: Res<EngineStats>, cfg: Res<Config>) {
     println!(
         "[STATS] \
          tps: {:.2} / {:.2} | \
-         avg_dt: {:.4} ms | \
+         avg_frame_dt: {:?} | \
+         avg_tick_dt: {:?} | \
          avg_ups: {:.1}",
         stats.measured_tps,
         cfg.expected_tps(),
-        stats.avg_delta_last_window * 1000.0,
+        stats.avg_frame_delta_last_window,
+        stats.avg_tick_delta_last_window,
         stats.avg_fps_last_window,
     );
 }

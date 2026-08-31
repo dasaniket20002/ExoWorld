@@ -30,6 +30,10 @@ impl Runner {
         let mut last_tick_instant = Instant::now();
 
         loop {
+            let now = Instant::now();
+            let delta = now.duration_since(last_frame);
+            last_frame = now;
+
             let (
                 fixed_update_interval,
                 logging_interval,
@@ -44,10 +48,6 @@ impl Runner {
                     cfg.tick_stats_window_samples,
                 )
             };
-
-            let now = Instant::now();
-            let delta = now.duration_since(last_frame).as_secs_f32();
-            last_frame = now;
 
             {
                 let mut time = self.world.resource_mut::<Time>();
@@ -80,7 +80,7 @@ impl Runner {
 
                 // --- rolling tick timing ---
                 let tick_now = Instant::now();
-                let tick_dt = tick_now.duration_since(last_tick_instant).as_secs_f32();
+                let tick_dt = tick_now.duration_since(last_tick_instant);
                 last_tick_instant = tick_now;
 
                 self.world
