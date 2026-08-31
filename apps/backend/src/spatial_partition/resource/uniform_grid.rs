@@ -1,10 +1,11 @@
 use bevy_ecs::{entity::Entity, resource::Resource};
+use dashmap::DashMap;
 
 use crate::spatial_partition::utilities::cell::Cell;
 
 #[derive(Resource)]
 pub struct UniformGrid {
-    cells: Vec<Cell>,
+    cells: DashMap<usize, Cell>,
     world_size: usize,
     grid_size: usize,
     cell_size: usize,
@@ -13,12 +14,9 @@ pub struct UniformGrid {
 impl UniformGrid {
     pub fn init(world_size: usize, cell_size: usize) -> Self {
         let grid_size = world_size / cell_size;
-        let cells = (0..grid_size * grid_size)
-            .map(|_| Cell::default())
-            .collect();
 
         Self {
-            cells,
+            cells: DashMap::default(),
             world_size,
             grid_size,
             cell_size,
@@ -35,17 +33,17 @@ impl UniformGrid {
     }
 
     #[inline]
-    fn cell(&self, cell_idx: usize) -> &Cell {
-        &self.cells[cell_idx]
-    }
-
-    #[inline]
     pub fn insert_entity(&self, cell_idx: usize, entity: Entity) {
-        self.cell(cell_idx).insert_entity(entity);
+        self.cells
+            .entry(cell_idx)
+            .or_insert_with(Cell::default)
+            .insert_entity(entity);
     }
 
     #[inline]
     pub fn remove_entity(&self, cell_idx: usize, entity: Entity) {
-        self.cell(cell_idx).remove_entity(entity);
+        if let Some(cell) = self.cells.get(&cell_idx) {
+            cell.remove_entity(entity);
+        }
     }
 }
