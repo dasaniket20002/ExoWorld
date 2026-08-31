@@ -1,2 +1,2 @@
-pub mod populate_quadtree;
-pub mod update_quadtree;
+pub mod populate_grid;
+pub mod relocate_entities;

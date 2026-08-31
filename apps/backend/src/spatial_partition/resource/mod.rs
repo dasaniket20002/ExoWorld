@@ -1,1 +1,1 @@
-pub mod quadtree_resource;
+pub mod uniform_grid;

@@ -1,4 +1,5 @@
 use bevy_ecs::resource::Resource;
+use bevy_math::ops::ceil;
 
 #[derive(Resource)]
 pub struct Config {
@@ -16,11 +17,14 @@ pub struct Config {
 
     pub world_size: usize,
     pub radius_range: (f32, f32),
+
+    pub cell_size: usize,
 }
 
 impl Default for Config {
     fn default() -> Self {
         let _default_tps = 20;
+        let radius_range = (1.00, 2.00);
 
         Self {
             sim_speed: 1.0,
@@ -36,7 +40,9 @@ impl Default for Config {
             max_entities: 1_000_000,
 
             world_size: 100_000,
-            radius_range: (1.00, 1.50),
+            radius_range,
+
+            cell_size: ceil(radius_range.1 * 4.0) as usize,
         }
     }
 }
