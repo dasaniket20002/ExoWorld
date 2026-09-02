@@ -1,6 +1,5 @@
 use bevy_ecs::{entity::Entity, resource::Resource};
-use dashmap::DashMap;
-use rustc_hash::FxBuildHasher;
+use parking_lot::RwLock;
 
 use crate::{
     physics::components::position::Position, spatial_partition::utilities::cell::Cell,
@@ -9,7 +8,7 @@ use crate::{
 
 #[derive(Resource)]
 pub struct UniformGrid {
-    cells: DashMap<usize, Cell, FxBuildHasher>,
+    cells: Vec<(usize, RwLock<Option<Cell>>)>, // (cell idx, optional locked cell)
     grid_size: usize,
     inv_cell_size: f32,
     half_world_size: f32,
@@ -18,9 +17,14 @@ pub struct UniformGrid {
 impl UniformGrid {
     pub fn init(world_size: usize, cell_size: usize) -> Self {
         let grid_size = world_size / cell_size;
+        let total_cells = grid_size * grid_size;
+
+        let cells = (0..total_cells)
+            .map(|idx| (idx, RwLock::new(Option::None)))
+            .collect::<Vec<_>>();
 
         Self {
-            cells: DashMap::with_capacity_and_hasher(100_000, FxBuildHasher::default()),
+            cells,
             grid_size,
             inv_cell_size: 1.0 / cell_size as f32,
             half_world_size: world_size as f32 / 2.0,
@@ -33,7 +37,12 @@ impl UniformGrid {
     }
 
     #[inline]
-    pub fn get_cells(&self) -> &DashMap<usize, Cell, FxBuildHasher> {
+    pub fn get_cell(&self, cell_idx: usize) -> &RwLock<Option<Cell>> {
+        &self.cells[cell_idx].1
+    }
+
+    #[inline]
+    pub fn get_cells(&self) -> &Vec<(usize, RwLock<Option<Cell>>)> {
         &self.cells
     }
 
@@ -45,9 +54,13 @@ impl UniformGrid {
         position: &Position,
         radius: &Radius,
     ) {
-        self.cells
-            .entry(cell_idx)
-            .or_insert_with(Cell::default)
+        assert_eq!(cell_idx, self.cells[cell_idx].0);
+
+        self.cells[cell_idx]
+            .1
+            .write()
+            .as_mut()
+            .get_or_insert(&mut Cell::default())
             .push(
                 entity,
                 (position.value().x, position.value().y),
@@ -56,10 +69,13 @@ impl UniformGrid {
     }
 
     pub fn remove_entity(&self, cell_idx: usize, entity: Entity) {
-        if let Some(mut cell) = self.cells.get_mut(&cell_idx) {
+        let mut write_lock = self.cells[cell_idx].1.write();
+        if let Some(cell) = write_lock.as_mut() {
             cell.remove_entity(entity);
+            if cell.len() <= 0 {
+                *write_lock = Option::None;
+            }
         }
-        self.cells.remove_if(&cell_idx, |_, cell| cell.len() == 0);
     }
 
     #[inline]

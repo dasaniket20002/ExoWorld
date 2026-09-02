@@ -1,6 +1,9 @@
 use std::time::Instant;
 
-use bevy_ecs::system::{Local, Res, ResMut};
+use bevy_ecs::{
+    entity::Entity,
+    system::{Local, Res, ResMut},
+};
 use bevy_math::Vec2;
 use bevy_tasks::{ComputeTaskPool, ParallelSlice};
 use bevy_utils::Parallel;
@@ -41,6 +44,87 @@ fn broad_phase_16x(
 }
 
 #[inline]
+fn perform_simd_batch(
+    sei: Entity,
+    sxi: f32,
+    syi: f32,
+    sri: f32,
+    ne: &[Entity],
+    nx: &[f32],
+    ny: &[f32],
+    nr: &[f32],
+    mut j: usize,
+    neigh_len: usize,
+    results: &mut Vec<CollisionPair>,
+) {
+    while j + 16 <= neigh_len {
+        let (mask, dist_sq, r_sum, dx, dy) = broad_phase_16x(sxi, syi, sri, nx, ny, nr, j);
+        let dist_sq = dist_sq.as_array();
+        let r_sum = r_sum.as_array();
+        let dx = dx.as_array();
+        let dy = dy.as_array();
+
+        let mut bits = mask;
+        while bits != 0 {
+            let k = bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+
+            let idx = j + k;
+            let dxk = dx[k];
+            let dyk = dy[k];
+            let dist_sq_k = dist_sq[k];
+            let r_sum_k = r_sum[k];
+
+            let dist = dist_sq_k.sqrt();
+            let pen = r_sum_k - dist;
+
+            let (nx_out, ny_out) = if dist_sq_k > f32::EPSILON {
+                let inv_dist = 1.0 / dist;
+                (dxk * inv_dist, dyk * inv_dist)
+            } else {
+                (1.0, 0.0) // arbitrary axis for coincident centers
+            };
+
+            results.push(CollisionPair {
+                entity_a: sei,
+                entity_b: ne[idx],
+                penetration: pen,
+                normal: Vec2::new(nx_out, ny_out),
+            });
+        }
+        j += 16;
+    }
+
+    // Scalar remainder
+    while j < neigh_len {
+        let dxi = sxi - nx[j];
+        let dyi = syi - ny[j];
+        let dist_sq = dxi * dxi + dyi * dyi;
+        let r_sum = sri + nr[j];
+
+        if dist_sq < r_sum * r_sum {
+            let dist = dist_sq.sqrt();
+            let pen = r_sum - dist;
+
+            let (nx_out, ny_out) = if dist_sq > f32::EPSILON {
+                let inv_dist = 1.0 / dist;
+                (dxi * inv_dist, dyi * inv_dist)
+            } else {
+                (1.0, 0.0) // arbitrary axis for coincident centers
+            };
+
+            results.push(CollisionPair {
+                entity_a: sei,
+                entity_b: ne[j],
+                penetration: pen,
+                normal: Vec2::new(nx_out, ny_out),
+            });
+        }
+        j += 1;
+    }
+}
+
+#[inline]
 fn check_cells_external(c_self: &Cell, c_neigh: &Cell, results: &mut Vec<CollisionPair>) {
     let (se, sx, sy, sr) = c_self.as_soa();
     let (ne, nx, ny, nr) = c_neigh.as_soa();
@@ -52,74 +136,8 @@ fn check_cells_external(c_self: &Cell, c_neigh: &Cell, results: &mut Vec<Collisi
         let syi = sy[i];
         let sri = sr[i];
         let sei = se[i];
-        let mut j = 0;
 
-        // SIMD batch
-        while j + 16 <= neigh_len {
-            let (mask, dist_sq, r_sum, dx, dy) = broad_phase_16x(sxi, syi, sri, nx, ny, nr, j);
-            let dist_sq = dist_sq.as_array();
-            let r_sum = r_sum.as_array();
-            let dx = dx.as_array();
-            let dy = dy.as_array();
-
-            let mut bits = mask;
-            while bits != 0 {
-                let k = bits.trailing_zeros() as usize;
-                bits &= bits - 1;
-
-                let idx = j + k;
-                let dxk = dx[k];
-                let dyk = dy[k];
-                let dist_sq_k = dist_sq[k];
-                let r_sum_k = r_sum[k];
-
-                let dist = dist_sq_k.sqrt();
-                let pen = r_sum_k - dist;
-
-                let (nx_out, ny_out) = if dist_sq_k > f32::EPSILON {
-                    let inv_dist = 1.0 / dist;
-                    (dxk * inv_dist, dyk * inv_dist)
-                } else {
-                    (1.0, 0.0) // arbitrary axis for coincident centers
-                };
-
-                results.push(CollisionPair {
-                    entity_a: sei,
-                    entity_b: ne[idx],
-                    penetration: pen,
-                    normal: Vec2::new(nx_out, ny_out),
-                });
-            }
-            j += 16;
-        }
-
-        // Scalar remainder
-        while j < neigh_len {
-            let dxi = sxi - nx[j];
-            let dyi = syi - ny[j];
-            let dist_sq = dxi * dxi + dyi * dyi;
-            let r_sum = sri + nr[j];
-
-            if dist_sq < r_sum * r_sum {
-                let dist = dist_sq.sqrt();
-                let pen = r_sum - dist;
-
-                let (nx_out, ny_out) = if dist_sq > f32::EPSILON {
-                    let inv_dist = 1.0 / dist;
-                    (dxi * inv_dist, dyi * inv_dist)
-                } else {
-                    (1.0, 0.0) // arbitrary axis for coincident centers
-                };
-
-                results.push(CollisionPair {
-                    entity_a: sei,
-                    entity_b: ne[j],
-                    penetration: pen,
-                    normal: Vec2::new(nx_out, ny_out),
-                });
-            }
-            j += 1;
-        }
+        perform_simd_batch(sei, sxi, syi, sri, ne, nx, ny, nr, 0, neigh_len, results);
     }
 }
 
@@ -135,68 +153,7 @@ fn check_cell_internal(c_self: &Cell, results: &mut Vec<CollisionPair>) {
         let sri = sr[i];
         let sei = se[i];
 
-        let mut j = i + 1;
-
-        // SIMD 16-wide batch — same broad_phase_16x, just fed c_self's own arrays
-        while j + 16 <= self_len {
-            let (mask, dist_sq, r_sum, dx, dy) = broad_phase_16x(sxi, syi, sri, sx, sy, sr, j);
-            let dist_sq = dist_sq.as_array();
-            let r_sum = r_sum.as_array();
-            let dx = dx.as_array();
-            let dy = dy.as_array();
-
-            let mut bits = mask;
-            while bits != 0 {
-                let k = bits.trailing_zeros() as usize;
-                bits &= bits - 1;
-
-                let idx = j + k;
-                let dist = dist_sq[k].sqrt();
-                let pen = r_sum[k] - dist;
-
-                let (nx_out, ny_out) = if dist_sq[k] > f32::EPSILON {
-                    let inv_dist = 1.0 / dist;
-                    (dx[k] * inv_dist, dy[k] * inv_dist)
-                } else {
-                    (1.0, 0.0) // arbitrary axis for coincident centers
-                };
-                results.push(CollisionPair {
-                    entity_a: sei,
-                    entity_b: se[idx],
-                    penetration: pen,
-                    normal: Vec2::new(nx_out, ny_out),
-                });
-            }
-            j += 16;
-        }
-
-        // Scalar remainder
-        while j < self_len {
-            let dxi = sxi - sx[j];
-            let dyi = syi - sy[j];
-            let dist_sq = dxi * dxi + dyi * dyi;
-            let r_sum = sri + sr[j];
-
-            if dist_sq < r_sum * r_sum {
-                let dist = dist_sq.sqrt();
-                let pen = r_sum - dist;
-
-                let (nx_out, ny_out) = if dist_sq > f32::EPSILON {
-                    let inv_dist = 1.0 / dist;
-                    (dxi * inv_dist, dyi * inv_dist)
-                } else {
-                    (1.0, 0.0) // arbitrary axis for coincident centers
-                };
-
-                results.push(CollisionPair {
-                    entity_a: sei,
-                    entity_b: se[j],
-                    penetration: pen,
-                    normal: Vec2::new(nx_out, ny_out),
-                });
-            }
-            j += 1;
-        }
+        perform_simd_batch(sei, sxi, syi, sri, se, sx, sy, sr, i + 1, self_len, results);
     }
 }
 
@@ -228,8 +185,9 @@ fn process_cell(
         }
 
         let neighbour_idx = neighbour_y as usize * gs + neighbour_x as usize;
+        let neighbour_lock = uniform_grid.get_cell(neighbour_idx).read();
 
-        if let Some(c_neigh) = uniform_grid.get_cells().get(&neighbour_idx) {
+        if let Some(c_neigh) = neighbour_lock.as_ref() {
             check_cells_external(c_self, &c_neigh, results);
         }
     }
@@ -244,23 +202,18 @@ pub fn detect_collisions(
     let task_pool = ComputeTaskPool::get();
     let gs = uniform_grid.get_grid_size();
 
-    let shards = uniform_grid.get_cells().shards();
+    uniform_grid
+        .get_cells()
+        .par_splat_map(task_pool, None, |_idx, chunk| {
+            let mut local_collisions = par_collision_pairs.borrow_local_mut();
 
-    shards.par_splat_map(task_pool, None, |_idx, shard_chunk| {
-        let mut local_collisions = par_collision_pairs.borrow_local_mut();
-
-        for shard in shard_chunk {
-            let table = shard.read();
-
-            unsafe {
-                table.iter().for_each(|bucket| {
-                    let (cell_idx, shared_cell) = &bucket.as_ref();
-                    let c_self = shared_cell.get();
+            for (cell_idx, lock) in chunk {
+                let optional_cell = lock.read();
+                if let Some(c_self) = optional_cell.as_ref() {
                     process_cell(*cell_idx, c_self, &uniform_grid, gs, &mut local_collisions);
-                });
+                }
             }
-        }
-    });
+        });
 
     collisions.0.clear();
     collisions.0.extend(par_collision_pairs.drain());

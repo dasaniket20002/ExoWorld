@@ -36,12 +36,12 @@ impl Default for Config {
             logging_interval: Duration::from_secs(2),
 
             frame_stats_window_samples: 20,
-            tick_stats_window_samples: 10,
+            tick_stats_window_samples: 20,
 
             max_fixed_updates_per_frame: 5,
             max_entities: 1_000_000,
 
-            world_size: 10_240,
+            world_size: 20_480,
             radius_range,
 
             cell_size: ceil(radius_range.1 * 8.0) as usize,
