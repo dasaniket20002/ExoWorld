@@ -28,13 +28,11 @@ impl Default for Config {
         let _default_tps = 20;
         let radius_range = (1.00, 2.00);
 
-        let default_fixed_update_interval = Duration::from_secs_f32(1.0 / (_default_tps as f32));
-
         Self {
             sim_speed: 1.0,
             default_tps: _default_tps,
 
-            default_fixed_update_interval,
+            default_fixed_update_interval: Duration::from_secs_f32(1.0 / (_default_tps as f32)),
             logging_interval: Duration::from_secs(2),
 
             frame_stats_window_samples: 20,
@@ -43,10 +41,10 @@ impl Default for Config {
             max_fixed_updates_per_frame: 5,
             max_entities: 1_000_000,
 
-            world_size: 100_000,
+            world_size: 10_240,
             radius_range,
 
-            cell_size: ceil(radius_range.1 * 1.0) as usize,
+            cell_size: ceil(radius_range.1 * 8.0) as usize,
         }
     }
 }
