@@ -1,4 +1,5 @@
 use crate::{
+    collisions::systems::detect_collisions::detect_collisions,
     physics::systems::update_position::update_position,
     spatial_partition::systems::{
         populate_grid::populate_grid, relocate_entities::relocate_entities,
@@ -36,7 +37,7 @@ pub fn register_schedules(world: &mut World) {
     update_schedule.add_systems((accumulate_frame_stats,));
 
     let mut fixed_schedule = Schedule::new(FixedUpdate);
-    fixed_schedule.add_systems((update_position, relocate_entities).chain());
+    fixed_schedule.add_systems((update_position, relocate_entities, detect_collisions).chain());
 
     let mut log_schedule = Schedule::new(Logging);
     log_schedule.add_systems((calculate_stats, log_stats_system).chain());

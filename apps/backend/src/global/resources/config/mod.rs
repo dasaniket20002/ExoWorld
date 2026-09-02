@@ -46,7 +46,7 @@ impl Default for Config {
             world_size: 100_000,
             radius_range,
 
-            cell_size: ceil(radius_range.1 * 4.0) as usize,
+            cell_size: ceil(radius_range.1 * 1.0) as usize,
         }
     }
 }

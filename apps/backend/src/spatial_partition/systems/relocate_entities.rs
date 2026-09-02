@@ -22,7 +22,8 @@ pub fn relocate_entities(
         }
 
         let old = handle.cell_idx.load(Ordering::Relaxed);
-        let new = uniform_grid.encode_position(position.value().x, position.value().y);
+        let new = uniform_grid
+            .encode_position(uniform_grid.get_cell_coord(position.value().x, position.value().y));
         if old == new {
             return;
         }

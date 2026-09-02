@@ -1,3 +1,4 @@
+mod collisions;
 mod global;
 mod physics;
 mod spatial_partition;
@@ -5,6 +6,7 @@ mod statistics;
 mod unit;
 
 use crate::{
+    collisions::resources::collisions::Collisions,
     global::{
         resources::{
             config::Config,
@@ -32,6 +34,7 @@ fn main() {
     world.init_resource::<FixedUpdateAccumulator>();
     world.init_resource::<LoggingAccumulator>();
     world.init_resource::<EngineStats>();
+    world.init_resource::<Collisions>();
 
     {
         let config = world.resource::<Config>();
